@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tries (Prefix Trees) — Interactive Presentation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="title-group">
+            <span class="badge">Topic 20</span>
+            <h1>Tries (Prefix Trees)</h1>
+        </div>
+        <p class="subtitle">Interactive Data Structures Guide &bull; By Kanan Huseynov</p>
+        
+        <nav class="slide-nav" id="navMenu">
+            <button class="nav-btn active" onclick="showSection(0)">1. Problem</button>
+            <button class="nav-btn" onclick="showSection(1)">2. How It Works</button>
+            <button class="nav-btn" onclick="showSection(2)">3. Step-by-Step</button>
+            <button class="nav-btn" onclick="showSection(3)">4. Live Demo</button>
+            <button class="nav-btn" onclick="showSection(4)">5. Python Code</button>
+            <button class="nav-btn" onclick="showSection(5)">6. Complexity</button>
+            <button class="nav-btn" onclick="showSection(6)">7. Comparison</button>
+            <button class="nav-btn" onclick="showSection(7)">8. Quiz & Sources</button>
+        </nav>
+    </header>
+
+    <main class="container">
+
+        <!-- SECTION 1: THE PROBLEM -->
+        <section class="slide active" id="sec-0">
+            <h2>1. The Problem</h2>
+            <p>Suppose you are building a search bar or a smartphone keyboard. You have a dictionary of <strong>500,000 English words</strong>, and as soon as a user types the letters <code>"an"</code>, you want to suggest all words starting with <code>"an"</code> (like <em>and, ant, animal, answer</em>) in milliseconds.</p>
+            
+            <div class="card warning-card">
+                <h3>Why Simple Arrays / Lists Fail Here</h3>
+                <p>If you store words in a standard list or array, finding all words that start with a given prefix requires scanning every single word one by one and comparing characters. With millions of words, this linear scan causes noticeable lag on every keystroke.</p>
+            </div>
+
+            <div class="card example-card">
+                <h3>Everyday Example: Smartphone Autocomplete</h3>
+                <p>When you open your phone's Contacts app and type <strong>"Da"</strong>, the phone instantly filters out thousands of names and displays <em>Dad</em>, <em>Daniel</em>, and <em>David</em>. It does not check every contact from scratch—it follows a pre-built prefix path, which is the exact problem a <strong>Trie</strong> solves.</p>
+            </div>
+        </section>
+
+        <!-- SECTION 2: HOW IT WORKS -->
+        <section class="slide" id="sec-1">
+            <h2>2. How It Works</h2>
+            <p>A <strong>Trie</strong> (pronounced <em>"try"</em>, derived from re<strong>trie</strong>val) is a tree-based data structure that stores strings character by character. Instead of storing full words inside nodes, each edge or node represents a single character.</p>
+
+            <ul class="feature-list">
+                <li><strong>Root Node:</strong> Starts empty and represents an empty string <code>""</code>.</li>
+                <li><strong>Shared Prefixes:</strong> Words that start with the same letters share the exact same path from the root. For example, <code>"and"</code> and <code>"ant"</code> share <code>root &rarr; a &rarr; n</code>.</li>
+                <li><strong>26-Slot Array:</strong> Each node holds an array of 26 pointers (for lowercase English letters <code>a–z</code>) calculated via <code>ord(c) - ord('a')</code>.</li>
+                <li><strong>End-of-Word Flag:</strong> A boolean flag (<code>IsEndOfWord = True</code>) marks where a complete valid word finishes, distinguishing a prefix like <code>"an"</code> from a stored word like <code>"and"</code>.</li>
+            </ul>
+
+            <div class="diagram-box">
+                <h3>Visual Structure Diagram (Words: "and", "ant", "do", "dad")</h3>
+                <pre class="ascii-diagram">
+                  [ ROOT ]
+                  /      \
+                (a)      (d)
+                /        / \
+              (n)      (o)* (a)
+              / \             \
+            (d)* (t)*         (d)*
+
+   * indicates IsEndOfWord = True
+                </pre>
+            </div>
+        </section>
+
+        <!-- SECTION 3: STEP-BY-STEP EXAMPLE -->
+        <section class="slide" id="sec-2">
+            <h2>3. Step-by-Step Example</h2>
+            <p>Let us trace how our Python implementation inserts the dataset <code>["and", "ant", "do", "dad"]</code> and then queries it:</p>
+
+            <div class="steps-grid">
+                <div class="step-card">
+                    <span class="step-num">Step 1</span>
+                    <h4>Insert <code>"and"</code></h4>
+                    <p>Start at <code>root</code>. Index for <code>'a'</code> (0) is <code>None</code> &rarr; create node <code>a</code>. Index for <code>'n'</code> (13) is <code>None</code> &rarr; create node <code>n</code>. Index for <code>'d'</code> (3) is <code>None</code> &rarr; create node <code>d</code> and set <code>IsEndOfWord = True</code>.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-num">Step 2</span>
+                    <h4>Insert <code>"ant"</code></h4>
+                    <p>Start at <code>root</code>. Node <code>'a'</code> already exists (reuse). Node <code>'n'</code> already exists (reuse). Under <code>'n'</code>, index for <code>'t'</code> (19) is <code>None</code> &rarr; create new branch node <code>t</code> and mark <code>IsEndOfWord = True</code>.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-num">Step 3</span>
+                    <h4>Insert <code>"do"</code></h4>
+                    <p>Start at <code>root</code>. Index for <code>'d'</code> (3) is <code>None</code> &rarr; create node <code>d</code>. Under <code>'d'</code>, index for <code>'o'</code> (14) is <code>None</code> &rarr; create node <code>o</code> and mark <code>IsEndOfWord = True</code>.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-num">Step 4</span>
+                    <h4>Insert <code>"dad"</code></h4>
+                    <p>Start at <code>root</code>. Reuse existing node <code>'d'</code>. Create child <code>'a'</code> (0), then child <code>'d'</code> (3), and mark <code>IsEndOfWord = True</code>.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-num">Step 5</span>
+                    <h4>Search <code>"do"</code> vs <code>"gee"</code></h4>
+                    <p>For <code>"do"</code>: path <code>root &rarr; d &rarr; o</code> exists and <code>o.IsEndOfWord</code> is <code>True</code> &rarr; returns <strong>True</strong>. For <code>"gee"</code>: <code>root.children[6]</code> is <code>None</code> &rarr; stops immediately and returns <strong>False</strong>.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-num">Step 6</span>
+                    <h4>Prefix Check <code>"d"</code> vs <code>"de"</code></h4>
+                    <p><code>is_prefix("d")</code> reaches node <code>d</code> without hitting <code>None</code> &rarr; returns <strong>True</strong>. <code>is_prefix("de")</code> fails at <code>'e'</code> (<code>None</code>) &rarr; returns <strong>False</strong>.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: INTERACTIVE ELEMENT -->
+        <section class="slide" id="sec-3">
+            <h2>4. Interactive Live Autocomplete</h2>
+            <p>Type a prefix in the box below (try words starting with <strong>a</strong> or <strong>d</strong>, such as <code>a</code>, <code>an</code>, <code>ar</code>, <code>d</code>, <code>da</code>, <code>do</code>). Watch how the active traversal path lights up in real time!</p>
+
+            <div class="interactive-panel">
+                <div class="controls-row">
+                    <div class="input-group">
+                        <label for="prefixInput">Type Prefix:</label>
+                        <input type="text" id="prefixInput" placeholder="e.g. an, da, do..." autocomplete="off">
+                        <button class="secondary-btn" onclick="resetDemo()">Clear</button>
+                    </div>
+                    <div class="input-group">
+                        <label for="newWordInput">Add Word (a-z):</label>
+                        <input type="text" id="newWordInput" placeholder="e.g. art, dog" maxlength="8" autocomplete="off">
+                        <button class="primary-btn" onclick="addWordToDemo()">Insert</button>
+                    </div>
+                </div>
+
+                <div class="status-bar" id="statusBar">
+                    Loaded dictionary: <strong>and, ant, art, do, dog, dad, data</strong>
+                </div>
+
+                <div class="canvas-wrapper">
+                    <svg id="trieSvg" width="760" height="360" viewBox="0 0 760 360"></svg>
+                </div>
+
+                <div class="suggestions-box">
+                    <strong>Autocomplete Suggestions:</strong>
+                    <div id="suggestionsList" class="tags-container"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: PYTHON CODE -->
+        <section class="slide" id="sec-4">
+            <h2>5. Python Implementation</h2>
+            <p>Below is my complete, commented Python implementation using a 26-element children array per node (<code>trie.py</code>):</p>
+
+            <pre class="code-block"><code>class TrieNode:
+    def __init__(self):
+        self.children = [None] * 26     # Creating Trie Node with 26 letter slots
+        self.IsEndOfWord = False        # Showing end of word
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    # Inserting word in Trie
+    def insert(self, key):
+        curr = self.root                # Initialize the curr pointer with root node
+        for c in key:
+            index = ord(c) - ord('a')   # Checking index (0-25) for character
+            if curr.children[index] == None:    # Making a new node
+                curr.children[index] = TrieNode() # Keeping reference for newly created node
+            curr = curr.children[index] # Moving curr pointer to newly created node
+        curr.IsEndOfWord = True         # Marking the end of word
+
+    # Searching word in Trie
+    def search(self, key):
+        curr = self.root
+        for c in key:
+            index = ord(c) - ord('a')
+            if curr.children[index] == None:
+                return False            # If node doesn't exist in Trie returns false
+            curr = curr.children[index]
+        return curr.IsEndOfWord         # Returns true if word exists and ending marked
+
+    # Prefix Searching in Trie
+    def is_prefix(self, prefix):
+        curr = self.root
+        for c in prefix:
+            index = ord(c) - ord('a')
+            if curr.children[index] == None:
+                return False
+            curr = curr.children[index]
+        return True
+
+# Sample Execution
+trie = Trie()
+arr = ["and", "ant", "do", "dad"]
+for s in arr:
+    trie.insert(s)
+
+searchKeys = ["do", "gee", "bat"]
+for s in searchKeys:
+    print("true" if trie.search(s) else "false", end=" ")
+
+print('\n')
+
+prefixKeys = ["ge", "ba", "d", "de"]
+for s in prefixKeys:
+    print("true" if trie.is_prefix(s) else "false", end=" ")</code></pre>
+
+            <div class="output-box">
+                <h4>Sample Console Output:</h4>
+                <pre>true false false 
+
+false false true false </pre>
+            </div>
+        </section>
+
+        <!-- SECTION 6: COMPLEXITY -->
+        <section class="slide" id="sec-5">
+            <h2>6. Time &amp; Space Complexity</h2>
+            <p>Let <strong>L</strong> be the length of the word or prefix being processed, <strong>N</strong> be the total number of stored words, and <strong>&Sigma;</strong> be the alphabet size (here, <code>&Sigma; = 26</code>).</p>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Operation</th>
+                        <th>Best Case</th>
+                        <th>Average Case</th>
+                        <th>Worst Case</th>
+                        <th>Why?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Insert</strong></td>
+                        <td><code>O(L)</code></td>
+                        <td><code>O(L)</code></td>
+                        <td><code>O(L)</code></td>
+                        <td>Must iterate through every character of the word of length <code>L</code> once.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Search (Exact)</strong></td>
+                        <td><code>O(1)</code></td>
+                        <td><code>O(L)</code></td>
+                        <td><code>O(L)</code></td>
+                        <td>Best case fails on the very first character (<code>None</code>); worst case checks all <code>L</code> letters.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Prefix Check</strong></td>
+                        <td><code>O(1)</code></td>
+                        <td><code>O(L)</code></td>
+                        <td><code>O(L)</code></td>
+                        <td>Independent of total words <code>N</code>; depends only on prefix length <code>L</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Space Complexity</strong></td>
+                        <td><code>O(L)</code></td>
+                        <td><code>O(N &middot; L &middot; &Sigma;)</code></td>
+                        <td><code>O(N &middot; L &middot; &Sigma;)</code></td>
+                        <td>Each node allocates an array of 26 pointers even if most slots remain <code>None</code>.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="card info-card">
+                <h3>Key Takeaway</h3>
+                <p>Search time in a Trie is <strong>completely independent of how many words are stored in the dictionary</strong>. Whether you store 100 words or 10 million words, looking up a 5-letter word always takes at most 5 steps!</p>
+            </div>
+        </section>
+
+        <!-- SECTION 7: COMPARISON & REAL-WORLD USE -->
+        <section class="slide" id="sec-6">
+            <h2>7. Comparison &amp; Real-World Use</h2>
+            <p>How does a Trie compare to other structures covered in the course, such as a <strong>Hash Table</strong> and a <strong>Binary Search Tree (BST)</strong>?</p>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>Trie (Prefix Tree)</th>
+                        <th>Hash Table</th>
+                        <th>Balanced BST (e.g., AVL)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Exact Word Lookup</strong></td>
+                        <td><code>O(L)</code></td>
+                        <td><code>O(L)</code> average (hash calculation)</td>
+                        <td><code>O(L &middot; log N)</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Prefix Search / Autocomplete</strong></td>
+                        <td><strong>Fast — <code>O(L)</code></strong></td>
+                        <td><strong>Not supported</strong> (hashes scramble prefixes)</td>
+                        <td>Slower — <code>O(L &middot; log N)</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Alphabetical Ordering</strong></td>
+                        <td>Built-in (via DFS traversal)</td>
+                        <td>Unordered</td>
+                        <td>Built-in (in-order traversal)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Memory Usage</strong></td>
+                        <td>High (many <code>None</code> pointers)</td>
+                        <td>Moderate</td>
+                        <td>Low (1 node per word)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Where Tries Are Used in Real Software</h3>
+            <ul class="feature-list">
+                <li><strong>Search Engines &amp; IDEs:</strong> Google Search autocomplete and code editors (like VS Code) suggesting variable and function names as you type.</li>
+                <li><strong>Spell Checkers &amp; T9 Keyboards:</strong> Quickly verifying if a typed word exists in a dictionary and suggesting close prefix matches.</li>
+                <li><strong>IP Routing (Longest Prefix Matching):</strong> Network routers use binary Tries (Radix Trees) to match destination IP prefixes and forward packets in nanoseconds.</li>
+            </ul>
+        </section>
+
+        <!-- SECTION 8: QUIZ & SOURCES -->
+        <section class="slide" id="sec-7">
+            <h2>8. Self-Check Quiz &amp; Sources</h2>
+            <p>Test your understanding of Tries with these 4 questions:</p>
+
+            <div class="quiz-container" id="quizContainer">
+                <div class="quiz-q" data-answer="b">
+                    <p><strong>1. What is the time complexity to check if a prefix of length <code>L</code> exists in a Trie containing <code>N</code> words?</strong></p>
+                    <label><input type="radio" name="q1" value="a"> O(N)</label>
+                    <label><input type="radio" name="q1" value="b"> O(L)</label>
+                    <label><input type="radio" name="q1" value="c"> O(N log N)</label>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="quiz-q" data-answer="c">
+                    <p><strong>2. In our Python implementation, how is the child array index calculated for a lowercase character <code>c</code>?</strong></p>
+                    <label><input type="radio" name="q2" value="a"> len(c) - 26</label>
+                    <label><input type="radio" name="q2" value="b"> ord(c) + ord('a')</label>
+                    <label><input type="radio" name="q2" value="c"> ord(c) - ord('a')</label>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="quiz-q" data-answer="a">
+                    <p><strong>3. Suppose <code>"and"</code> is inserted into an empty Trie. What does <code>trie.search("an")</code> return?</strong></p>
+                    <label><input type="radio" name="q3" value="a"> False (because <code>IsEndOfWord</code> is False at node <code>'n'</code>)</label>
+                    <label><input type="radio" name="q3" value="b"> True (because <code>"an"</code> is part of <code>"and"</code>)</label>
+                    <label><input type="radio" name="q3" value="c"> None</label>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="quiz-q" data-answer="b">
+                    <p><strong>4. What is the primary disadvantage of a standard array-based Trie?</strong></p>
+                    <label><input type="radio" name="q4" value="a"> It cannot store words of different lengths</label>
+                    <label><input type="radio" name="q4" value="b"> High memory consumption due to unused <code>None</code> pointers in every node</label>
+                    <label><input type="radio" name="q4" value="c"> Searching becomes slower than linear scan on large datasets</label>
+                    <div class="feedback"></div>
+                </div>
+
+                <button class="primary-btn" onclick="checkQuiz()">Check Answers</button>
+                <p id="quizScore" class="score-text"></p>
+            </div>
+
+            <hr class="divider">
+
+            <h3>Sources &amp; Literature</h3>
+            <ol class="sources-list">
+                <li><strong>Textbook:</strong> Cormen, T. H., Leiserson, C. E., Rivest, R. L., &amp; Stein, C. (2022). <em>Introduction to Algorithms</em> (4th ed.). MIT Press. (Chapter 12 &amp; Radix Trees / Trie structures).</li>
+                <li><strong>Textbook:</strong> Sedgewick, R., &amp; Wayne, K. (2011). <em>Algorithms</em> (4th ed.). Addison-Wesley Professional. (Section 5.2: Tries, pp. 730–753).</li>
+                <li><strong>Online Reference:</strong> GeeksforGeeks. (2025). <em>Trie | (Insert and Search)</em>. Retrieved from <a href="https://www.geeksforgeeks.org/trie-insert-and-search/" target="_blank" rel="noopener">geeksforgeeks.org/trie-insert-and-search</a>.</li>
+            </ol>
+        </section>
+
+        <!-- Bottom Prev/Next Navigation -->
+        <div class="bottom-nav">
+            <button class="secondary-btn" id="prevBtn" onclick="changeSlide(-1)" disabled>&larr; Previous</button>
+            <span id="slideCounter">Section 1 of 8</span>
+            <button class="primary-btn" id="nextBtn" onclick="changeSlide(1)">Next &rarr;</button>
+        </div>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
